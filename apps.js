@@ -23,7 +23,7 @@ const APPS=[
    "REQUEST_DELETE_PACKAGES"
   ],
   "featured": false,
-  "img": "media/moknight-store/1.16-icon-1798501174017.png",
+  "img": "media/moknight-store/1.16-icon-1798501258127.png",
   "apk": "https://vpclilytgyhftngjnucr.supabase.co/functions/v1/publish?id=moknight-store&v=1.16",
   "updated": "2026-12-28"
  }
