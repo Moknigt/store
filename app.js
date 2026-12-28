@@ -267,8 +267,9 @@ function close_() { if (closing || !$('#page').classList.contains('on'))
 catch (e) { } hide(); if (h)
     history.back(); }
 addEventListener('popstate', hide);
-A.slice(0, 3).forEach(a => { const b = document.createElement('button'); b.style.cssText = grad(a); b.dataset.h = a[0]; b.innerHTML = `<em>${art(a)}</em><b>${esc(a[0])}</b><span>${esc(a[5])}</span>`; b.onclick = () => open_(a, b); $('#hero').append(b); });
-const fresh = A.slice(3).filter(a => a.updated).sort((x, y) => y.updated.localeCompare(x.updated)).slice(0, 5);
+const PICKED = window.FEATURED || [];
+PICKED.map(id => A.find(a => a.id === id)).filter(Boolean).forEach(a => { const b = document.createElement('button'); b.style.cssText = grad(a); b.dataset.h = a[0]; b.innerHTML = `<em>${art(a)}</em><b>${esc(a[0])}</b><span>${esc(a[5])}</span>`; b.onclick = () => open_(a, b); $('#hero').append(b); });
+const fresh = A.filter(a => a.updated && !PICKED.includes(a.id)).sort((x, y) => y.updated.localeCompare(x.updated)).slice(0, 5);
 if (fresh.length) {
     const h = document.createElement('h2'), w = document.createElement('div');
     h.textContent = 'جديد ومحدّث';

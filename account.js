@@ -38,7 +38,7 @@
         card.dataset.h = store[0];
         card.innerHTML = '<em>' + art(store) + '</em><b>MoKnight Store</b><span>تطبيق المتجر للأندرويد، دوس وحمّله</span>';
         card.onclick = () => open_(store, card);
-        document.getElementById('hero').before(card);
+        if ((window.FEATURED || []).includes('moknight-store')) document.getElementById('hero').before(card);
     }
     const account = add('دخول', () => {
         const s = AUTH.ses;
