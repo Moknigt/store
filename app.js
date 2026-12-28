@@ -240,36 +240,49 @@ function open_(a, el) {
 }
 let closing = false, ghosts = [], hid = [];
 const clearGhosts = () => { ghosts.forEach(g => g.remove()); hid.forEach(x => x.style.visibility = ''); ghosts = []; hid = []; };
+// نسخة طايرة من عنصر بنفس شكله بالظبط
+function ghost(node, r) {
+    const g = node.cloneNode(true), from = [node, ...node.querySelectorAll('*')], copy = [g, ...g.querySelectorAll('*')];
+    from.forEach((x, i) => { const cs = getComputedStyle(x); for (const k of cs) copy[i].style.setProperty(k, cs.getPropertyValue(k)); copy[i].style.animation = copy[i].style.transition = 'none'; });
+    Object.assign(g.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', right: 'auto', bottom: 'auto', width: r.width + 'px', height: r.height + 'px', minWidth: 0, minHeight: 0, margin: 0, zIndex: 6, visibility: 'visible', pointerEvents: 'none', translate: 'none', scale: 'none', rotate: 'none', transform: 'none' });
+    g.removeAttribute('id');
+    delete g.dataset.n;
+    delete g.dataset.h;
+    document.body.append(g);
+    ghosts.push(g);
+    return g;
+}
 function fly(el, out) {
-    const p = $('#page'), fi = $('#fi'), to = $('#in>.ic'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-    const src_ = el && el.querySelector('.ic,em');
-    const done = () => { p.classList.remove('on'); p.getAnimations({ subtree: true }).forEach(x => x.animationName || x.cancel()); to.style.visibility = ''; closing = false; clearGhosts(); last?.focus({ preventScroll: true }); if (el) {
-        el.style.visibility = '';
-        el.animate([{ boxShadow: '0 0 0 transparent', borderColor: 'transparent', offset: 0 }], 300);
-    } };
+    const p = $('#page'), to = $('#in>.ic'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const done = () => { p.classList.remove('on'); p.getAnimations({ subtree: true }).forEach(x => x.animationName || x.cancel()); to.style.visibility = ''; closing = false; clearGhosts(); if (el) { el.style.visibility = ''; el.classList.remove('land'); } last?.focus({ preventScroll: true }); };
+    clearGhosts();
     if (!el) {
         p.animate([{ opacity: 1, translate: '0 0', scale: 1 }, { opacity: 0, translate: '0 70px', scale: .93 }], { duration: calm ? 1 : 300, easing: 'ease-in', fill: 'forwards' }).onfinish = done;
         return;
     }
-    
-    // الكارت نفسه بشكله بيتمدد لحد ما يبقى صفحة، والخروج نفس الحركة بالعكس بالظبط
-    clearGhosts();
+    // الكارت بيتفرد لصفحة، والأيقونة نفسها بتطير لمكانها من غير ما شكلها يتغير
     el.style.visibility = '';
-    const b = el.getBoundingClientRect(), W = p.offsetWidth, H = p.offsetHeight;
-    const g = el.cloneNode(true), from = [el, ...el.querySelectorAll('*')], to_ = [g, ...g.querySelectorAll('*')];
-    from.forEach((x, i) => { const cs = getComputedStyle(x); for (const k of cs) to_[i].style.setProperty(k, cs.getPropertyValue(k)); to_[i].style.animation = to_[i].style.transition = 'none'; });
-    Object.assign(g.style, { position: 'fixed', left: b.left + 'px', top: b.top + 'px', right: 'auto', bottom: 'auto', width: b.width + 'px', height: b.height + 'px', margin: 0, zIndex: 6, visibility: 'visible', pointerEvents: 'none', translate: 'none', scale: 'none', transform: 'none' });
-    delete g.dataset.n; delete g.dataset.h;
-    document.body.append(g);
-    ghosts.push(g);
-    el.style.visibility = 'hidden';
+    if (out)
+        el.classList.add('land'); // نوقف حركة الكارت عشان الأيقونة تنزل في مكانها بالظبط
     to.style.visibility = '';
-    const timing = { duration: calm ? 1 : 460, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both', direction: out ? 'reverse' : 'normal' };
-    const an = p.animate([{ clipPath: `inset(${b.top}px ${W - b.right}px ${H - b.bottom}px ${b.left}px round 24px)` }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], timing);
-    const x = (W - b.width) / 2 - b.left;
-    g.animate([{ opacity: 1, translate: '0 0', scale: 1 }, { opacity: 0, translate: `${x}px ${-b.top / 2}px`, scale: W / b.width, offset: .55 }, { opacity: 0, translate: `${x}px ${-b.top / 2}px`, scale: W / b.width }], timing);
-    [$('#in'), $('#ban')].forEach(n => n.animate([{ opacity: 0 }, { opacity: 0, offset: .2 }, { opacity: n.id == 'ban' ? .85 : 1 }], timing));
-    an.onfinish = out ? done : () => { clearGhosts(); el.style.visibility = ''; p.getAnimations({ subtree: true }).forEach(a => a.animationName || a.cancel()); };
+    const b = el.getBoundingClientRect(), W = p.offsetWidth, H = p.offsetHeight;
+    const src_ = el.querySelector('.ic,em'), s = src_.getBoundingClientRect(), t = to.getBoundingClientRect();
+    const radius = getComputedStyle(el).borderTopLeftRadius;
+    const card = ghost(el, b);
+    card.querySelector('.ic,em').style.visibility = 'hidden';
+    const icon = ghost(to, t);
+    el.style.visibility = 'hidden';
+    to.style.visibility = 'hidden';
+    const timing = { duration: calm ? 1 : 560, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both', direction: out ? 'reverse' : 'normal' };
+    const an = p.animate([{ clipPath: `inset(${b.top}px ${W - b.right}px ${H - b.bottom}px ${b.left}px round ${radius})` }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], timing);
+    card.animate([{ opacity: 1 }, { opacity: 0, offset: .4 }, { opacity: 0 }], timing);
+    // مسار قوس متصل: 31 نقطة عشان الحركة تبقى واحدة من غير وقفات
+    const k = s.width / t.width, dx = s.left + s.width / 2 - t.left - t.width / 2, dy = s.top + s.height / 2 - t.top - t.height / 2;
+    icon.animate(Array.from({ length: 31 }, (_, i) => { const q = i / 30, up = Math.sin(Math.PI * q); return { offset: q, transform: `translate(${dx * (1 - q)}px,${dy * (1 - q) - 36 * up}px) rotate(${-8 * up}deg) scale(${k + (1 - k) * q})` }; }), timing);
+    $('#ban').animate([{ opacity: 0 }, { opacity: .85 }], timing);
+    // باقي الصفحة بيدخل عنصر ورا عنصر، وبيخرج مع قفل الصفحة
+    [...$('#in').children].filter(n => n != to).forEach((n, i) => n.animate(out ? [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 30px' }] : [{ opacity: 0, translate: '0 30px' }, { opacity: 1, translate: '0 0' }], calm ? { duration: 1 } : out ? { duration: 250, fill: 'forwards' } : { duration: 420, delay: 220 + Math.min(i, 7) * 55, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+    an.onfinish = out ? done : () => { clearGhosts(); el.style.visibility = ''; to.style.visibility = ''; an.cancel(); };
 }
 function hide() {
     clearInterval(timer);
