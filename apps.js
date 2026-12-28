@@ -8,7 +8,7 @@ const APPS=[
   "name": "MoKnight Store",
   "desc": "متجر التطبيقات",
   "type": "media",
-  "version": "1.0",
+  "version": "1.1",
   "changes": [
    "متجر تطبيقات"
   ],
@@ -21,8 +21,8 @@ const APPS=[
    "REQUEST_INSTALL_PACKAGES",
    "POST_NOTIFICATIONS"
   ],
-  "img": "media/moknight-store/1.0-icon-1798455611523.png",
-  "apk": "https://vpclilytgyhftngjnucr.supabase.co/functions/v1/publish?id=moknight-store&v=1.0",
+  "img": "media/moknight-store/1.1-icon-1798455668024.png",
+  "apk": "https://vpclilytgyhftngjnucr.supabase.co/functions/v1/publish?id=moknight-store&v=1.1",
   "updated": "2026-12-28"
  }
 ];
