@@ -231,3 +231,14 @@ body>#add{left:28px;right:auto;margin:0;width:280px;bottom:20px}
 #list .app:nth-child(3){animation-delay:.1s}
 #list .app:nth-child(n+4){animation-delay:.15s}
 }
+
+/* حركة الضغطة: ناعمة */
+button{transition:transform .18s ease}
+button:active{transform:scale(.96)}
+.app,#store,.hero button,.chips button,.wide{transition:transform .18s ease,scale .18s ease,translate .25s ease,filter .25s ease,box-shadow .25s ease}
+#store:active,.hero button:active,.wide:active,.app:active{transform:none;scale:.985}
+
+/* طلبات التطبيقات مش بتنزل ورا الشريط اللي تحت */
+main,body:has(>#add:not([hidden])) main{height:calc(100% - 96px - env(safe-area-inset-bottom,0px));padding-bottom:16px}
+main .wide{max-width:420px;margin:28px auto 8px}
+@media (max-width:899px){body:has(>#add:not([hidden])) main{height:calc(100% - 170px - env(safe-area-inset-bottom,0px))}}
