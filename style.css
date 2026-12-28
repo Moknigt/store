@@ -212,16 +212,22 @@ body:not(.adm) #page .stats span:has(#dlc){display:none}
 #store{display:grid;justify-items:start;gap:6px;width:100%;margin:0 0 12px;padding:18px;border:0;border-radius:24px;text-align:start;color:#fff;background:linear-gradient(135deg,#07403b,#0b7a6e 55%,#3b5bdb)}
 #store em{display:block;width:56px;height:56px;border-radius:16px;overflow:hidden}#store b{font-size:1.2rem}
 
-/* ===== شاشة الكمبيوتر (ويندوز) ===== */
+/* ===== شاشة الكمبيوتر (ويندوز): الشاشة كاملة ===== */
 @media (min-width:900px){
-main{max-width:none;padding:20px max(32px,calc((100% - 1180px)/2)) 120px}
-.hero{flex-wrap:wrap;overflow:visible}
-.hero button{flex:1 1 300px;height:200px}
-.chips{max-width:560px}
-#list{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
-#list.rows{grid-template-columns:repeat(2,minmax(0,1fr))}
-.app:hover{scale:1.03}
-#in{max-width:860px}
+main{max-width:none;width:100%;padding:20px 40px 130px}
+.hero,#home #hero{flex-wrap:wrap;overflow:visible}
+.hero button,#store{flex:1 1 320px;min-height:220px}
+#list{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:20px}
+#list.rows{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+#in{max-width:1000px}
 #page .shots img{width:220px;height:440px}
-body>#add{max-width:420px}
+nav{max-width:640px}
+body>#add{left:28px;right:auto;margin:0;width:280px;bottom:20px}
+.app,#store,.hero button,.chips button{transition:translate .25s ease,filter .25s ease,box-shadow .25s ease}
+.app:hover,#store:hover,.hero button:hover{translate:0 -6px;filter:brightness(1.08);box-shadow:0 16px 32px #0004}
+.chips button:hover{translate:0 -2px;filter:brightness(1.15)}
+#list .app{animation:soft .45s ease backwards}
+#list .app:nth-child(2){animation-delay:.05s}
+#list .app:nth-child(3){animation-delay:.1s}
+#list .app:nth-child(n+4){animation-delay:.15s}
 }
