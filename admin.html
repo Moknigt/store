@@ -244,13 +244,13 @@ main h1{display:flex;align-items:center;gap:10px}
 #mg button,#adm>div:not(#mg) button{background:var(--soft);border-radius:14px;padding:10px;margin:4px 0}#mg>div>div{background:var(--s);border-radius:18px;padding:4px 14px;margin:8px 0}</style><script>if(matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.dataset.theme="dark"</script>
 <div id="adm"><form id="f" hidden><div class="row"><h2 id="ah">تطبيق جديد</h2><a href="./" id="ax" aria-label="قفل" style="text-decoration:none">×</a></div>
 <div id="bigic"></div>
-<label class="drop"><b id="fn">⬆ اختار ملف APK</b><small>دوس هنا</small><input name="apk" type="file" accept=".apk" required></label>
+<label class="drop"><b id="fn">اختار ملف APK</b><small>دوس هنا</small><input name="apk" type="file" accept=".apk" required></label>
 <input name="name" placeholder="اسم التطبيق" required><input name="version" placeholder="رقم الإصدار" pattern="[0-9A-Za-z._\-]+" required>
 <input name="id" placeholder="كود التطبيق (إنجليزي)" pattern="[a-z0-9\-]+" maxlength="40" required>
 <div class="types"><label><input type="radio" name="type" value="media" checked>ترفيه</label><label><input type="radio" name="type" value="tool">أدوات</label><label><input type="radio" name="type" value="game">ألعاب</label></div>
 <input type="hidden" name="age"><div id="age"><button type="button">التقييم العمري</button><div><p><button type="button" aria-pressed="false">3+</button><button type="button" aria-pressed="false">7+</button><button type="button" aria-pressed="false">12+</button><button type="button" aria-pressed="false">16+</button><button type="button" aria-pressed="false">18+</button></p></div></div>
 <textarea name="desc" rows="3" placeholder="الوصف" required></textarea>
-<label class="drop"><b>＋ صور من التطبيق</b><small>لحد 6 صور</small><input id="sh" type="file" accept="image/*" multiple></label><div id="sv"></div>
+<label class="drop"><b>صور من التطبيق</b><small>لحد 6 صور</small><input id="sh" type="file" accept="image/*" multiple></label><div id="sv"></div>
 <textarea name="changes" rows="3" placeholder="الجديد، كل تغيير في سطر"></textarea>
 <label class="alt">تغيير الأيقونة<input id="ic" type="file" accept="image/*" hidden></label><button class="pub">انشر</button></form>
 <p id="msg" role="status">بيتأكد من حسابك...</p>
@@ -352,7 +352,7 @@ function arsc(d){
 const thumbs=(el,list)=>{el.textContent='';list.forEach(s=>{const i=new Image;i.src=s;el.append(i)})};
 ic.onchange=async()=>{icon=await shrink(URL.createObjectURL(ic.files[0]),192,'image/png');thumbs(pv,[icon])};
 sh.onchange=async()=>{shots=await Promise.all([...sh.files].slice(0,6).map(x=>shrink(URL.createObjectURL(x),960,'image/jpeg')));thumbs(sv,shots)};
-field('apk').onchange=async()=>{const file=field('apk').files[0];icon='';ic.value='';pv.textContent='';meta={pkg:'',android:'',perms:[]};say('بيقرا الملف...');fn.textContent=file?.name||'⬆ اختار ملف APK';paint();
+field('apk').onchange=async()=>{const file=field('apk').files[0];icon='';ic.value='';pv.textContent='';meta={pkg:'',android:'',perms:[]};say('بيقرا الملف...');fn.textContent=file?.name||'اختار ملف APK';paint();
  for(const n of ['name','id','version','desc','changes','age'])field(n).value='';
  try{const r=await apkInfo(file),sdk={21:'5',23:'6',24:'7',26:'8',28:'9',29:'10',30:'11',31:'12',33:'13',34:'14',35:'15'};
   meta={pkg:r.package,android:sdk[r.min]||'',perms:r.perms.map(x=>x.split('.').pop())};
@@ -413,3 +413,56 @@ const pick=(store,b)=>{window.storeMode=store;[...seg.children].forEach(x=>x.set
 pick(false,seg.firstChild);
 const send=f.onsubmit;f.onsubmit=e=>{if(window.storeMode){field('name').value='MoKnight Store';field('id').value='moknight-store'}return send(e)}})();
 </script>
+
+<style>
+/* الصورة هي زرار تغيير الأيقونة */
+.alt{display:none}
+#adm #bigic{position:relative;cursor:pointer;transition:scale .2s}#adm #bigic:hover{scale:1.04}#adm #bigic:focus-visible{outline:3px solid var(--g)}
+#bigic::after{content:'تغيير الصورة';position:absolute;inset:auto 0 0;background:#000a;color:#fff;font-size:.8rem;font-weight:700;line-height:28px;text-align:center}
+#adm .drop b::before,#seg button::before{content:'';display:inline-block;width:22px;height:22px;margin-inline-end:8px;vertical-align:-5px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+#adm .drop b{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H6v18h12V7zM14 3v4h4M12 18v-7M9 14l3-3 3 3'/%3E%3C/svg%3E")}#adm .drop:has(#sh) b{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5M15.5 9h.01'/%3E%3C/svg%3E")}
+#seg button:first-child{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}#seg button:last-child{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5'/%3E%3C/svg%3E")}
+/* شاشة الكمبيوتر: عمودين بعرض الشاشة */
+@media(min-width:900px){
+#adm{padding-inline:40px}
+#adm>form#f{max-width:1200px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 28px;align-items:start}
+#adm>form#f[hidden]{display:none}
+#f>.row,#f>#seg,#f>.pub{grid-column:1/-1}
+#f>#seg{width:min(100%,520px);justify-self:center}
+.col{background:var(--s);border-radius:24px;padding:20px;box-shadow:0 14px 34px #0003;min-width:0}
+#adm .col input,#adm .col textarea,#adm .col .drop,.col .types,.col #age{background-color:var(--bg)}
+#adm>form>.pub{max-width:520px;justify-self:center;margin-top:20px}
+#adm>div:not(#mg),#mg{max-width:1200px;margin-inline:auto}
+}
+</style>
+<script>
+(()=>{const pick=()=>ic.click();bigic.tabIndex=0;bigic.setAttribute('role','button');bigic.setAttribute('aria-label','تغيير الأيقونة');
+bigic.onclick=pick;bigic.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}};
+if(!matchMedia('(min-width:900px)').matches)return;
+const side=document.createElement('div'),main=document.createElement('div');side.className=main.className='col';
+const drops=f.querySelectorAll('.drop'),btn=f.querySelector('.pub');
+side.append(bigic,drops[0],drops[1],sv);
+for(const n of ['name','version','id'])main.append(field(n));
+main.append(f.querySelector('.types'),field('age'),document.getElementById('age'),field('desc'),field('changes'));
+btn.before(side,main)})();
+</script>
+<style>
+/* أيقونة كبيرة ملونة بتطلع وتنزل، والدوسة عليها بتغيّرها */
+#bigic::after{display:none}
+#adm #bigic{width:190px;height:190px;margin:22px auto;border-radius:52px;background:linear-gradient(145deg,#22d3ee,#4f46e5 50%,#c026d3);border:3px solid #ffffff80;box-shadow:0 22px 40px #4f46e566,inset 0 3px 14px #fff6;animation:float 2.8s ease-in-out infinite}
+@keyframes float{50%{translate:0 -14px}}
+#adm #bigic:not(:has(img))::before{width:150px;height:150px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27s%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20stop-color%3D%27%23bff4ff%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%235b8cff%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%27m%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20stop-color%3D%27%2334d399%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%230f766e%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%27n%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20stop-color%3D%27%23a78bfa%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ec4899%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%27o%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20stop-color%3D%27%23fde68a%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23f59e0b%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20x%3D%2714%27%20y%3D%2718%27%20width%3D%2762%27%20height%3D%2756%27%20rx%3D%2712%27%20fill%3D%27white%27%20transform%3D%27rotate%28-7%2045%2046%29%27%20opacity%3D%27.45%27/%3E%3Crect%20x%3D%2718%27%20y%3D%2722%27%20width%3D%2766%27%20height%3D%2758%27%20rx%3D%2713%27%20fill%3D%27white%27/%3E%3Crect%20x%3D%2723%27%20y%3D%2727%27%20width%3D%2756%27%20height%3D%2748%27%20rx%3D%279%27%20fill%3D%27url%28%23s%29%27/%3E%3Ccircle%20cx%3D%2765%27%20cy%3D%2740%27%20r%3D%277%27%20fill%3D%27url%28%23o%29%27/%3E%3Cpath%20d%3D%27M23%2068l17-20%2014%2016%209-9%2016%2016v-4%200c0%205-4%208-9%208H32c-5%200-9-3-9-7z%27%20fill%3D%27url%28%23m%29%27/%3E%3Ccircle%20cx%3D%2777%27%20cy%3D%2774%27%20r%3D%2715%27%20fill%3D%27url%28%23n%29%27%20stroke%3D%27white%27%20stroke-width%3D%274%27/%3E%3Cpath%20d%3D%27M77%2067v14M70%2074h14%27%20stroke%3D%27white%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M13%209l2.5%206.5L22%2018l-6.5%202.5L13%2027l-2.5-6.500L4%2018l6.5-2.500z%27%20fill%3D%27url%28%23o%29%27/%3E%3Ccircle%20cx%3D%2788%27%20cy%3D%2717%27%20r%3D%273%27%20fill%3D%27white%27/%3E%3C/svg%3E") center/contain no-repeat;-webkit-mask:none;mask:none}
+#adm .drop b::before,#seg button::before{width:28px;height:28px;vertical-align:-7px}
+@media(prefers-reduced-motion:reduce){#adm #bigic{animation:none}}
+</style>
+<style>
+/* كارتين اختيار الملف والصور */
+#adm .drop{padding:18px 14px;margin:14px 0;border:2px dashed;border-radius:28px;color:#fff;box-shadow:0 14px 28px #0003}
+#adm .drop:has([name=apk]){background:linear-gradient(140deg,#10b981,#0f766e 55%,#134e4a);border-color:#a7f3d0}
+#adm .drop:has(#sh){background:linear-gradient(140deg,#8b5cf6,#6366f1 45%,#db2777);border-color:#fbcfe8}
+#adm .drop b{font-size:1.25rem}#adm .drop small{display:inline-block;margin-top:6px;padding:2px 16px;border-radius:99px;background:#ffffff2e}
+#adm .drop b::before{display:block;width:110px;height:110px;margin:0 auto 6px;-webkit-mask:none;mask:none;background:var(--pic) center/contain no-repeat;filter:drop-shadow(0 8px 10px #0005);animation:float 2.8s ease-in-out infinite}
+#adm .drop:has([name=apk]) b{--pic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27a%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20stop-color%3D%27%236ee7b7%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23059669%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%27b%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20stop-color%3D%27%23fde68a%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23f59e0b%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%27M22%2010h38l20%2020v54c0%204-3%207-7%207H22c-4%200-7-3-7-7V17c0-4%203-7%207-7z%27%20fill%3D%27white%27/%3E%3Cpath%20d%3D%27M60%2010v14c0%204%202%206%206%206h14z%27%20fill%3D%27%23bbf7d0%27/%3E%3Cpath%20d%3D%27M32%2051c0-20%2032-20%2032%200z%27%20fill%3D%27url%28%23a%29%27/%3E%3Cpath%20d%3D%27M37%2036l-5-7M59%2036l5-7%27%20stroke%3D%27%23059669%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27/%3E%3Ccircle%20cx%3D%2741%27%20cy%3D%2744%27%20r%3D%272.500%27%20fill%3D%27white%27/%3E%3Ccircle%20cx%3D%2755%27%20cy%3D%2744%27%20r%3D%272.500%27%20fill%3D%27white%27/%3E%3Crect%20x%3D%2722%27%20y%3D%2758%27%20width%3D%2752%27%20height%3D%2720%27%20rx%3D%277%27%20fill%3D%27url%28%23a%29%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%2773%27%20font-family%3D%27Arial%27%20font-size%3D%2714%27%20font-weight%3D%27bold%27%20text-anchor%3D%27middle%27%20fill%3D%27white%27%3EAPK%3C/text%3E%3Ccircle%20cx%3D%2777%27%20cy%3D%2777%27%20r%3D%2715%27%20fill%3D%27url%28%23b%29%27%20stroke%3D%27white%27%20stroke-width%3D%274%27/%3E%3Cpath%20d%3D%27M77%2084V70M71%2076l6-6%206%206%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E")}#adm .drop:has(#sh) b{--pic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27s%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20stop-color%3D%27%23bae6fd%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%236366f1%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%27m%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20stop-color%3D%27%2334d399%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%230f766e%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%27o%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20stop-color%3D%27%23fde68a%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23f59e0b%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%27n%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20stop-color%3D%27%23f9a8d4%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23db2777%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20x%3D%278%27%20y%3D%2724%27%20width%3D%2756%27%20height%3D%2754%27%20rx%3D%279%27%20fill%3D%27url%28%23n%29%27%20transform%3D%27rotate%28-12%2036%2051%29%27/%3E%3Crect%20x%3D%2736%27%20y%3D%2724%27%20width%3D%2756%27%20height%3D%2754%27%20rx%3D%279%27%20fill%3D%27url%28%23o%29%27%20transform%3D%27rotate%2812%2064%2051%29%27/%3E%3Crect%20x%3D%2718%27%20y%3D%2718%27%20width%3D%2764%27%20height%3D%2768%27%20rx%3D%2710%27%20fill%3D%27white%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%2752%27%20height%3D%2746%27%20rx%3D%276%27%20fill%3D%27url%28%23s%29%27/%3E%3Ccircle%20cx%3D%2762%27%20cy%3D%2737%27%20r%3D%277%27%20fill%3D%27url%28%23o%29%27/%3E%3Cpath%20d%3D%27M24%2064l16-20%2013%2016%208-8%2015%2015c-1%202-3%203-6%203H30c-3%200-6-3-6-6z%27%20fill%3D%27url%28%23m%29%27/%3E%3Cpath%20d%3D%27M36%2078h28%27%20stroke%3D%27%23cbd5e1%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E");}
+#adm .drop:has(#sh) b::before{animation-delay:-1.4s}
+@media(prefers-reduced-motion:reduce){#adm .drop b::before{animation:none}}
+</style>
