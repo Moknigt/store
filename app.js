@@ -44,13 +44,32 @@ const api = (path, body) => fetch(CONFIG.url + '/rest/v1/' + path, { method: bod
 // «قريباً»: دوسة تسجّل إنك عايز إشعار لما التطبيق ينزل
 const waiting = () => { try { return JSON.parse(localStorage.getItem('mk-wait')) || []; } catch { return []; } };
 const setWaiting = l => { try { localStorage.setItem('mk-wait', JSON.stringify(l)); } catch { } };
-const label = a => !a.apk ? (waiting().includes(a.id) ? 'هنبّهك لما ينزل ✓' : 'قريباً · نبّهني') : !got[a.id] ? 'تحميل' : a.version && got[a.id] != a.version ? 'تحديث' : 'تحميل تاني';
+const label = a => !a.apk ? (waiting().includes(a.id) ? 'هيوصلك إشعار' : 'قريباً') : !got[a.id] ? 'تحميل' : a.version && got[a.id] != a.version ? 'تحديث' : 'تحميل تاني';
 const sync = () => ONLINE ? api('app_stats?select=*').then(l => { l.forEach(s => STATS[s.app] = s); draw(); }).catch(() => { }) : 0;
 const cards = new Map, calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 let turn = 0, lastTtl = '';
 const vt = fn => document.startViewTransition && !calm() ? document.startViewTransition(fn) : fn();
 const items = () => { const q = $('#q').value.trim().toLowerCase(); const l = A.filter(a => (cat == 'الكل' || a.cat == cat) && (a[0] + ' ' + a[5]).toLowerCase().includes(q) && (tab != 2 || fav.has(a) || mine.has(a))); if (tab == 1)
     l.sort((x, y) => mineRate(y) - mineRate(x)); return l; };
+// «قريباً»: الدوسة بتسجّل إنك عايز إشعار، والزر بيتقلب للكلام الجديد
+function soon(a, button, text) {
+    if (button.dataset.flip)
+        return;
+    const l = waiting(), on = l.includes(a.id);
+    setWaiting(on ? l.filter(x => x != a.id) : [...l, a.id]);
+    if (!on && window.Notification && Notification.permission == 'default')
+        Notification.requestPermission();
+    const paint = () => { text.textContent = label(a); const c = cards.get(a)?.querySelector('.get'); if (c)
+        c.textContent = label(a); };
+    if (calm())
+        return paint();
+    button.dataset.flip = 1;
+    const turnX = d => ({ transform: `perspective(400px) rotateX(${d}deg)` });
+    button.animate([turnX(0), turnX(90)], { duration: 160, easing: 'ease-in' }).onfinish = () => {
+        paint();
+        button.animate([turnX(-90), turnX(0)], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' }).onfinish = () => delete button.dataset.flip;
+    };
+}
 function card(a) {
     let d = cards.get(a);
     if (d)
@@ -62,7 +81,8 @@ function card(a) {
     d.dataset.n = a[0];
     d.tabIndex = 0;
     d.innerHTML = '<span class="rank"></span>' + icon(a) + `<div><b>${esc(a[0])}</b><small></small></div><button class="heart" aria-label="مفضلة">${svg('heart', fav.has(a) ? 'on' : '')}</button><button class="get"></button>`;
-    d.onclick = e => { const h = e.target.closest('.heart'); if (!h)
+    d.onclick = e => { const h = e.target.closest('.heart'), g = e.target.closest('.get'); if (g && !a.apk)
+        return soon(a, g, g); if (!h)
         return open_(a, d); if (fav.delete(a)) {
         h.firstChild.classList.remove('on');
         toast('اتشال من المفضلة');
@@ -213,13 +233,8 @@ function open_(a, el) {
     const b = $('#load');
     b.lastChild.textContent = label(a);
     b.disabled = false;
-    b.onclick = () => { if (!a.apk) {
-        const l = waiting(), on = l.includes(a.id);
-        setWaiting(on ? l.filter(x => x != a.id) : [...l, a.id]);
-        if (!on && window.Notification && Notification.permission == 'default') Notification.requestPermission();
-        b.lastChild.textContent = label(a);
-        return;
-    }  if (b.classList.contains('busy')) return; clearInterval(timer); b.className = 'busy'; let n = 0; b.lastChild.textContent = 'بيتجهز...';
+    b.onclick = () => { if (!a.apk)
+        return soon(a, b, b.lastChild); if (b.classList.contains('busy')) return; clearInterval(timer); b.className = 'busy'; let n = 0; b.lastChild.textContent = 'بيتجهز...';
     timer = setInterval(() => { b.firstChild.style.width = (n += 4) + '%'; if (n < 100) return; clearInterval(timer); b.className = 'done'; mine.add(a); got[a.id] = a.version || '-'; keep('mk-ver', got); save(); draw(); b.lastChild.textContent = label(a); if (ONLINE)
         api('downloads', { app: a.id, version: a.version }).catch(() => { }); location.href = a.apk; }, 50); };
 }
