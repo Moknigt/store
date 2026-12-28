@@ -280,6 +280,7 @@ async function inbox(table,title){const h=document.createElement('h2'),box=docum
    d.append(p,x);if(table==='reviews'){const y=document.createElement('button');y.type='button';y.textContent='رد';y.onclick=async()=>{const t=prompt('ردك',r.reply||'');if(t===null)return;const res=await fetch(CONFIG.url+'/rest/v1/reviews?id=eq.'+r.id,{method:'PATCH',headers:{apikey:CONFIG.key,Authorization:'Bearer '+await AUTH.token(),'Content-Type':'application/json'},body:JSON.stringify({reply:t.trim().slice(0,300)})});say(res.ok?'اترد':'حصل خطأ: '+res.status)};d.append(y)}box.append(d)})}catch(e){box.textContent='ما قدرتش أحمّل: '+e}}
 // بيصغّر الصورة قبل الرفع
 const shrink=(src,max,type)=>new Promise((res,rej)=>{const i=new Image;i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL(type,.82))};i.onerror=rej;i.src=src});
+const why=e=>{const x=e?.target?.error||e;return x?.name&&x?.message?x.name+': '+x.message:x instanceof Event?'فشل '+x.type+' في '+(x.target?.constructor?.name||'?'):String(x?.message||x)};
 const thumbs=(el,list)=>{el.textContent='';list.forEach(s=>{const i=new Image;i.src=s;el.append(i)})};
 ic.onchange=async()=>{icon=await shrink(URL.createObjectURL(ic.files[0]),192,'image/png');thumbs(pv,[icon])};
 sh.onchange=async()=>{shots=await Promise.all([...sh.files].slice(0,6).map(x=>shrink(URL.createObjectURL(x),960,'image/jpeg')));thumbs(sv,shots)};
@@ -306,7 +307,7 @@ const pub=async(action,extra)=>AUTH.call('/functions/v1/publish',{headers:await 
 const image=async(name,url)=>(await pub('image',{name,data:url.split(',')[1]})).path;
 btn.disabled=true;try{
  let code=0;
- if(app.id==='moknight-store'){const info=await new AppInfoParser(file).parse();
+ if(app.id==='moknight-store'){say('بيقرا ملف المتجر...');const info=await new AppInfoParser(file).parse().catch(x=>{throw 'ما قدرتش أقرا ملف الـ APK ('+why(x)+'). اختار الملف تاني من مكان على الجهاز نفسه.'});
   if(!String(info.package).startsWith('com.moknight.store'))throw 'الملف ده مش تطبيق المتجر';code=Number(info.versionCode)||0}
  say('بيرفع الصور...');if(icon)app.img=await image('icon',icon);
  if(shots.length){app.shots=[];for(let i=0;i<shots.length;i++)app.shots.push(await image('shot'+i,shots[i]))}
@@ -316,7 +317,7 @@ btn.disabled=true;try{
  let done=false;for(let n=0;n<180&&!done;n++){await new Promise(r=>setTimeout(r,10000));done=(await pub('finish')).done}
  if(!done)throw 'التجميع اتأخر، بص على تبويب Actions في مستودع الملفات';
  if(code){const r=await fetch(CONFIG.url+'/rest/v1/settings?id=eq.1',{method:'PATCH',headers:{...await auth(),'Content-Type':'application/json'},body:JSON.stringify({store_code:code,store_apk:CONFIG.url+'/functions/v1/publish?id='+app.id+'&v='+app.version})});if(!r.ok)throw r.status}
- say('اتنشر. هيظهر في المتجر بعد ما الاستضافة تحدّث نفسها.')}catch(err){say('حصل خطأ: '+err)}btn.disabled=false};
+ say('اتنشر. هيظهر في المتجر بعد ما الاستضافة تحدّث نفسها.')}catch(err){say('حصل خطأ: '+why(err))}btn.disabled=false};
 
 const ages=[...document.querySelectorAll('#age p button')],box=document.getElementById('age');
 function paint(){const v=field('age').value;ages.forEach(b=>b.setAttribute('aria-pressed',b.textContent===v));box.firstElementChild.textContent='التقييم العمري'+(v?' '+v:'');
