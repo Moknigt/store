@@ -258,3 +258,5 @@ main .wide{max-width:420px;margin:28px auto 8px}
 .app .ic,#in>.ic{border:0;border-radius:28%}
 #list.rows .app .ic{border-radius:28%}
 #box .sr input{width:56px;padding:0;margin:0;border:0}
+/* أيقونة «جديد ومحدّث»: مقاس ثابت، من غيره الصورة بتطلع بحجمها الأصلي */
+.hero:not(#hero) em{display:grid;place-items:center;flex:none;width:44px;height:44px;overflow:hidden;border-radius:28%;margin:0 0 auto}
