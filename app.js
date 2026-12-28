@@ -41,7 +41,10 @@ let last;
 const got = load('mk-ver') || {}, ONLINE = !!(CONFIG.url && CONFIG.key), STATS = {};
 const api = (path, body) => fetch(CONFIG.url + '/rest/v1/' + path, { method: body ? 'POST' : 'GET', keepalive: !!body, headers: { apikey: CONFIG.key, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }).then(r => { if (!r.ok)
     throw r.status; return body ? null : r.json(); });
-const label = a => !a.apk ? 'قريباً' : !got[a.id] ? 'تحميل' : a.version && got[a.id] != a.version ? 'تحديث' : 'تحميل تاني';
+// «قريباً»: دوسة تسجّل إنك عايز إشعار لما التطبيق ينزل
+const waiting = () => { try { return JSON.parse(localStorage.getItem('mk-wait')) || []; } catch { return []; } };
+const setWaiting = l => { try { localStorage.setItem('mk-wait', JSON.stringify(l)); } catch { } };
+const label = a => !a.apk ? (waiting().includes(a.id) ? 'هنبّهك لما ينزل ✓' : 'قريباً · نبّهني') : !got[a.id] ? 'تحميل' : a.version && got[a.id] != a.version ? 'تحديث' : 'تحميل تاني';
 const sync = () => ONLINE ? api('app_stats?select=*').then(l => { l.forEach(s => STATS[s.app] = s); draw(); }).catch(() => { }) : 0;
 const cards = new Map, calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 let turn = 0, lastTtl = '';
@@ -209,8 +212,14 @@ function open_(a, el) {
     };
     const b = $('#load');
     b.lastChild.textContent = label(a);
-    b.disabled = !a.apk;
-    b.onclick = () => { if (b.classList.contains('busy')) return; clearInterval(timer); b.className = 'busy'; let n = 0; b.lastChild.textContent = 'بيتجهز...';
+    b.disabled = false;
+    b.onclick = () => { if (!a.apk) {
+        const l = waiting(), on = l.includes(a.id);
+        setWaiting(on ? l.filter(x => x != a.id) : [...l, a.id]);
+        if (!on && window.Notification && Notification.permission == 'default') Notification.requestPermission();
+        b.lastChild.textContent = label(a);
+        return;
+    }  if (b.classList.contains('busy')) return; clearInterval(timer); b.className = 'busy'; let n = 0; b.lastChild.textContent = 'بيتجهز...';
     timer = setInterval(() => { b.firstChild.style.width = (n += 4) + '%'; if (n < 100) return; clearInterval(timer); b.className = 'done'; mine.add(a); got[a.id] = a.version || '-'; keep('mk-ver', got); save(); draw(); b.lastChild.textContent = label(a); if (ONLINE)
         api('downloads', { app: a.id, version: a.version }).catch(() => { }); location.href = a.apk; }, 50); };
 }
@@ -267,7 +276,11 @@ function close_() { if (closing || !$('#page').classList.contains('on'))
 catch (e) { } hide(); if (h)
     history.back(); }
 addEventListener('popstate', hide);
-const PICKED = window.FEATURED || [];
+const PICKED = (window.FEATURED || []).filter(id => id !== 'moknight-store' && A.some(a => a.id === id));
+if (!PICKED.length) {
+    const last = A.filter(a => a.id !== 'moknight-store' && a.updated).sort((x, y) => y.updated.localeCompare(x.updated))[0];
+    if (last) PICKED.push(last.id);
+}
 PICKED.map(id => A.find(a => a.id === id)).filter(Boolean).forEach(a => { const b = document.createElement('button'); b.style.cssText = grad(a); b.dataset.h = a[0]; b.innerHTML = `<em>${art(a)}</em><b>${esc(a[0])}</b><span>${esc(a[5])}</span>`; b.onclick = () => open_(a, b); $('#hero').append(b); });
 const fresh = A.filter(a => a.updated && !PICKED.includes(a.id)).sort((x, y) => y.updated.localeCompare(x.updated)).slice(0, 5);
 if (fresh.length) {
@@ -303,3 +316,14 @@ if (linked) {
     open_(linked, cards.get(linked));
 }
 sync();
+
+// اللي كان مستني ونزل
+setTimeout(() => {
+    const l = waiting(), ready = A.filter(a => a.apk && l.includes(a.id));
+    if (!ready.length) return;
+    setWaiting(l.filter(id => !ready.some(a => a.id == id)));
+    ready.forEach(a => {
+        toast(a.name + ' نزل، تقدر تحمّله');
+        try { if (Notification.permission == 'granted') new Notification(a.name + ' نزل', { body: 'تقدر تحمّله دلوقتي', icon: 'icon-180.png' }); } catch { }
+    });
+}, 4000);

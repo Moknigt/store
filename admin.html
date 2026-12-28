@@ -256,7 +256,7 @@ main h1{display:flex;align-items:center;gap:10px}
 <p id="msg" role="status">بيتأكد من حسابك...</p>
 <section id="mg" hidden></section></div>
 <script src="config.js"></script><script src="apps.js"></script><script src="auth.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/app-info-parser@1.1.6/dist/app-info-parser.min.js"></script><script>
+<script>
 const pv=bigic,say=t=>msg.textContent=t,field=n=>f.elements[n];
 let icon='',shots=[],meta={pkg:'',android:'',perms:[]};
 AUTH.rpc('is_admin').then(ok=>{if(!ok)throw 0;f.hidden=false;say('');manage();panel()}).catch(()=>say('لازم تدخل من المتجر بإيميل الأدمن.'));
@@ -287,45 +287,79 @@ async function apkInfo(file){
  const tail=await view(Math.max(0,file.size-65557));let e=tail.byteLength-22;
  while(e>=0&&tail.getUint32(e,true)!==0x06054b50)e--;
  if(e<0)throw 'الملف مش APK سليم';
- const dirAt=tail.getUint32(e+16,true),dir=await view(dirAt,dirAt+tail.getUint32(e+12,true));
+ const dirAt=tail.getUint32(e+16,true),dir=await view(dirAt,dirAt+tail.getUint32(e+12,true)),zip={};
  for(let p=0;p+46<=dir.byteLength;){
-  const n=dir.getUint16(p+28,true),name=new TextDecoder().decode(new Uint8Array(dir.buffer,p+46,n));
-  if(name==='AndroidManifest.xml'){
-   const method=dir.getUint16(p+10,true),len=dir.getUint32(p+20,true),at=dir.getUint32(p+42,true),h=await view(at,at+30),start=at+30+h.getUint16(26,true)+h.getUint16(28,true);
-   let data=file.slice(start,start+len);
-   if(method===8)data=await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
-   return axml(new DataView(await data.arrayBuffer()))}
+  const n=dir.getUint16(p+28,true);
+  zip[new TextDecoder().decode(new Uint8Array(dir.buffer,p+46,n))]={method:dir.getUint16(p+10,true),len:dir.getUint32(p+20,true),at:dir.getUint32(p+42,true)};
   p+=46+n+dir.getUint16(p+30,true)+dir.getUint16(p+32,true)}
- throw 'مفيش AndroidManifest في الملف'}
+ const read=async name=>{const f=zip[name];if(!f)return null;
+  const h=await view(f.at,f.at+30),start=f.at+30+h.getUint16(26,true)+h.getUint16(28,true);let data=file.slice(start,start+f.len);
+  if(f.method===8)data=await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  return new DataView(await data.arrayBuffer())};
+ const man=await read('AndroidManifest.xml');if(!man)throw 'مفيش AndroidManifest في الملف';
+ const out=axml(man),get=(t,k)=>out.tags.find(x=>x.tag===t&&k in x.at)?.at[k];
+ let table=null;try{const d=await read('resources.arsc');if(d)table=arsc(d)}catch{}
+ // القيمة ممكن تكون مرجع لمورد تاني
+ const all=(v,depth=0)=>v?.ref===undefined?(v===undefined?[]:[{v,density:0,lang:''}]):depth>5?[]:(table?.[v.ref]||[]).flatMap(x=>x.v?.ref===undefined?[x]:all(x.v,depth+1).map(y=>({...y,density:x.density||y.density})));
+ const text=v=>{const l=all(v);return String((l.find(x=>x.lang==='ar')||l.find(x=>!x.lang)||l[0])?.v??'')};
+ // أعلى كثافة لصورة حقيقية، ولو الأيقونة XML ندخل على الـ foreground
+ const picture=async(v,depth=0)=>{const l=all(v).sort((a,b)=>(b.density%65534)-(a.density%65534));
+  const img=l.find(x=>/\.(png|webp|jpe?g)$/i.test(x.v));
+  if(img){const d=await read(img.v);if(d)return new Blob([d.buffer],{type:/webp$/i.test(img.v)?'image/webp':/png$/i.test(img.v)?'image/png':'image/jpeg'})}
+  const xml=l.find(x=>/\.xml$/i.test(x.v));
+  if(xml&&depth<3){const d=await read(xml.v),fg=d&&axml(d).tags.find(x=>x.tag==='foreground'||x.tag==='bitmap');const r=fg&&(fg.at.drawable||fg.at.src);if(r)return picture(r,depth+1)}
+  return null};
+ const sdk=get('uses-sdk','minSdkVersion');
+ return{package:String(get('manifest','package')||''),versionCode:Number(get('manifest','versionCode'))||0,versionName:text(get('manifest','versionName')),min:Number(sdk)||0,
+  perms:out.tags.filter(x=>x.tag==='uses-permission'&&x.at.name).map(x=>String(x.at.name)),
+  label:text(get('application','label')),icon:await picture(get('application','icon')).catch(()=>null)}}
+function pool(d,p){
+ const u8=i=>d.getUint8(i),u16=i=>d.getUint16(i,true),u32=i=>d.getUint32(i,true),utf8=u32(p+16)&256,base=p+u32(p+20),str=[];
+ for(let i=0;i<u32(p+8);i++){let o=base+u32(p+u16(p+2)+i*4),l;
+  if(utf8){o+=u8(o)&128?2:1;l=u8(o++);if(l&128)l=(l&127)<<8|u8(o++);str.push(new TextDecoder().decode(new Uint8Array(d.buffer,d.byteOffset+o,l)))}
+  else{l=u16(o);o+=2;if(l&32768){l=(l&32767)*65536+u16(o);o+=2}let t='';for(let j=0;j<l;j++)t+=String.fromCharCode(u16(o+j*2));str.push(t)}}
+ return str}
+const value=(d,a,str)=>{const t=d.getUint8(a+3),v=d.getUint32(a+4,true);return t===3?str[v]:t===1?{ref:v}:v};
 function axml(d){
- const u8=i=>d.getUint8(i),u16=i=>d.getUint16(i,true),u32=i=>d.getUint32(i,true),str=[],out={versionCode:0,versionName:'',package:'',min:0,perms:[]};
+ const u16=i=>d.getUint16(i,true),u32=i=>d.getUint32(i,true),tags=[];let str=[];
  for(let p=8;p+8<=d.byteLength;){
   const type=u16(p),size=u32(p+4);if(!size)break;
-  if(type===1){const utf8=u32(p+16)&256,base=p+u32(p+20);
-   for(let i=0;i<u32(p+8);i++){let o=base+u32(p+u16(p+2)+i*4),l;
-    if(utf8){o+=u8(o)&128?2:1;l=u8(o++);if(l&128)l=(l&127)<<8|u8(o++);str.push(new TextDecoder().decode(new Uint8Array(d.buffer,d.byteOffset+o,l)))}
-    else{l=u16(o);o+=2;if(l&32768){l=(l&32767)*65536+u16(o);o+=2}let t='';for(let j=0;j<l;j++)t+=String.fromCharCode(u16(o+j*2));str.push(t)}}}
-  if(type===0x102){const tag=str[u32(p+20)];
-   for(let i=0;i<u16(p+28);i++){const a=p+16+u16(p+24)+i*u16(p+26),k=str[u32(a+4)],v=u8(a+15)===3?str[u32(a+16)]:u32(a+16);
-    if(tag==='manifest'&&(k==='package'||k==='versionCode'||k==='versionName'))out[k]=v;
-    if(tag==='uses-sdk'&&k==='minSdkVersion')out.min=v;
-    if(tag==='uses-permission'&&k==='name')out.perms.push(v)}}
+  if(type===1)str=pool(d,p);
+  if(type===0x102){const at={};
+   for(let i=0;i<u16(p+28);i++){const a=p+16+u16(p+24)+i*u16(p+26);at[str[u32(a+4)]]=value(d,a+12,str)}
+   tags.push({tag:str[u32(p+20)],at})}
   p+=size}
- return out}
+ return{tags}}
+function arsc(d){
+ const u8=i=>d.getUint8(i),u16=i=>d.getUint16(i,true),u32=i=>d.getUint32(i,true),map={};let str=[];
+ for(let p=u16(2);p+8<=d.byteLength;){
+  const type=u16(p),size=u32(p+4);if(!size)break;
+  if(type===1)str=pool(d,p);
+  if(type===0x200){const pkg=u32(p+8);
+   for(let q=p+u16(p+2);q+8<=p+size;){const n=u32(q+4);if(!n)break;
+    if(u16(q)===0x201){const tid=u8(q+8),flags=u8(q+9),head=q+u16(q+2),start=q+u32(q+16),lang=u8(q+28)?String.fromCharCode(u8(q+28),u8(q+29)):'',density=u16(q+34);
+     for(let i=0;i<u32(q+12);i++){let idx=i,off;
+      if(flags&1){idx=u16(head+i*4);off=u16(head+i*4+2)*4}
+      else if(flags&2){off=u16(head+i*2);if(off===65535)continue;off*=4}
+      else{off=u32(head+i*4);if(off===4294967295)continue}
+      const en=start+off,f=u16(en+2);let v;
+      if(f&8){const t=f>>8,x=u32(en+4);v=t===3?str[x]:t===1?{ref:x}:x}
+      else if(f&1)continue;else v=value(d,en+u16(en),str);
+      const id=((pkg<<24)|(tid<<16)|idx)>>>0;(map[id]||=[]).push({v,density,lang})}}
+    q+=n}}
+  p+=size}
+ return map}
 const thumbs=(el,list)=>{el.textContent='';list.forEach(s=>{const i=new Image;i.src=s;el.append(i)})};
 ic.onchange=async()=>{icon=await shrink(URL.createObjectURL(ic.files[0]),192,'image/png');thumbs(pv,[icon])};
 sh.onchange=async()=>{shots=await Promise.all([...sh.files].slice(0,6).map(x=>shrink(URL.createObjectURL(x),960,'image/jpeg')));thumbs(sv,shots)};
 field('apk').onchange=async()=>{const file=field('apk').files[0];icon='';ic.value='';pv.textContent='';meta={pkg:'',android:'',perms:[]};say('بيقرا الملف...');fn.textContent=file?.name||'⬆ اختار ملف APK';paint();
  for(const n of ['name','id','version','desc','changes','age'])field(n).value='';
- try{const r=await new AppInfoParser(file).parse(),label=[].concat(r.application?.label||'')[0],sdk={21:'5',23:'6',24:'7',26:'8',28:'9',29:'10',30:'11',31:'12',33:'13',34:'14',35:'15'};
-  meta={pkg:r.package||'',android:sdk[r.usesSdk?.minSdkVersion]||'',perms:(r.usesPermissions||[]).map(p=>p.name.split('.').pop())};
-  field('name').value=label;field('version').value=String(r.versionName||'').replace(/[^\w.-]/g,'-');
-  field('id').value=meta.pkg.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(-40);
-  if(r.icon){icon=await shrink(r.icon,192,'image/png').catch(()=>'');if(icon)thumbs(pv,[icon])}
-  say(icon?'':'ما قدرتش أطلع الأيقونة، اختارها بنفسك.')}catch{try{const m=await apkInfo(file),sdk={21:'5',23:'6',24:'7',26:'8',28:'9',29:'10',30:'11',31:'12',33:'13',34:'14',35:'15'};
-  meta={pkg:m.package,android:sdk[m.min]||'',perms:m.perms.map(x=>String(x).split('.').pop())};
-  field('version').value=String(m.versionName).replace(/[^\w.-]/g,'-');field('id').value=m.package.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(-40);
-  say('اكتب اسم التطبيق واختار الأيقونة بنفسك.')}catch{say('ما قدرتش أقرا الملف، اكتب البيانات بنفسك.')}}
+ try{const r=await apkInfo(file),sdk={21:'5',23:'6',24:'7',26:'8',28:'9',29:'10',30:'11',31:'12',33:'13',34:'14',35:'15'};
+  meta={pkg:r.package,android:sdk[r.min]||'',perms:r.perms.map(x=>x.split('.').pop())};
+  field('name').value=r.label;field('version').value=r.versionName.replace(/[^\w.-]/g,'-');
+  field('id').value=r.package.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(-40);
+  if(r.icon){const u=URL.createObjectURL(r.icon);icon=await shrink(u,192,'image/png').catch(()=>'');URL.revokeObjectURL(u);if(icon)thumbs(pv,[icon])}
+  say(icon?'':'ما قدرتش أطلع الأيقونة، اختارها بنفسك.')}catch(x){say('ما قدرتش أقرا الملف ('+why(x)+')، اكتب البيانات بنفسك.')}
  // لو التطبيق موجود قبل كده، ده تحديث
  const old=APPS.find(a=>(meta.pkg&&a.pkg===meta.pkg)||a.name===field('name').value);
  if(old){if(!meta.pkg)meta={pkg:old.pkg||'',android:old.android||'',perms:old.perms||[]};field('id').value=old.id;field('desc').value=old.desc;field('type').value=old.type;field('age').value=old.age||'';paint()}};
