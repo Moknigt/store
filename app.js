@@ -304,11 +304,8 @@ function close_() { if (closing || !$('#page').classList.contains('on'))
 catch (e) { } hide(); if (h)
     history.back(); }
 addEventListener('popstate', hide);
-const PICKED = (window.FEATURED || []).filter(id => id !== 'moknight-store' && A.some(a => a.id === id));
-if (!PICKED.length) {
-    const last = A.filter(a => a.id !== 'moknight-store' && a.updated).sort((x, y) => y.updated.localeCompare(x.updated))[0];
-    if (last) PICKED.push(last.id);
-}
+// «مميز» بالاختيار بس: خانة featured في التطبيق أو featured.js
+const PICKED = A.filter(a => a.id !== 'moknight-store' && (a.featured === true || (a.featured !== false && (window.FEATURED || []).includes(a.id)))).map(a => a.id);
 PICKED.map(id => A.find(a => a.id === id)).filter(Boolean).forEach(a => { const b = document.createElement('button'); b.style.cssText = grad(a); b.dataset.h = a[0]; b.innerHTML = `<em>${art(a)}</em><b>${esc(a[0])}</b><span>${esc(a[5])}</span>`; b.onclick = () => open_(a, b); $('#hero').append(b); });
 const fresh = A.filter(a => a.updated && !PICKED.includes(a.id)).sort((x, y) => y.updated.localeCompare(x.updated)).slice(0, 5);
 if (fresh.length) {

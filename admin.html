@@ -248,6 +248,7 @@ main h1{display:flex;align-items:center;gap:10px}
 <input name="name" placeholder="اسم التطبيق" required><input name="version" placeholder="رقم الإصدار" pattern="[0-9A-Za-z._\-]+" required>
 <input name="id" placeholder="كود التطبيق (إنجليزي)" pattern="[a-z0-9\-]+" maxlength="40" required>
 <div class="types"><label><input type="radio" name="type" value="media" checked>ترفيه</label><label><input type="radio" name="type" value="tool">أدوات</label><label><input type="radio" name="type" value="game">ألعاب</label></div>
+<label style="display:flex;align-items:center;gap:10px;margin:12px 0;font-weight:700"><input type="checkbox" name="featured" style="width:24px;height:24px;flex:none;margin:0">اعرضه في «مميز»</label>
 <input type="hidden" name="age"><div id="age"><button type="button">التقييم العمري</button><div><p><button type="button" aria-pressed="false">3+</button><button type="button" aria-pressed="false">7+</button><button type="button" aria-pressed="false">12+</button><button type="button" aria-pressed="false">16+</button><button type="button" aria-pressed="false">18+</button></p></div></div>
 <textarea name="desc" rows="3" placeholder="الوصف" required></textarea>
 <label class="drop"><b>صور من التطبيق</b><small>لحد 6 صور</small><input id="sh" type="file" accept="image/*" multiple></label><div id="sv"></div>
@@ -353,7 +354,7 @@ const thumbs=(el,list)=>{el.textContent='';list.forEach(s=>{const i=new Image;i.
 ic.onchange=async()=>{icon=await shrink(URL.createObjectURL(ic.files[0]),192,'image/png');thumbs(pv,[icon])};
 sh.onchange=async()=>{shots=await Promise.all([...sh.files].slice(0,6).map(x=>shrink(URL.createObjectURL(x),960,'image/jpeg')));thumbs(sv,shots)};
 field('apk').onchange=async()=>{const file=field('apk').files[0];icon='';ic.value='';pv.textContent='';meta={pkg:'',android:'',perms:[]};say('بيقرا الملف...');fn.textContent=file?.name||'اختار ملف APK';paint();
- for(const n of ['name','id','version','desc','changes','age'])field(n).value='';
+ for(const n of ['name','id','version','desc','changes','age'])field(n).value='';field('featured').checked=false;
  try{const r=await apkInfo(file),sdk={21:'5',23:'6',24:'7',26:'8',28:'9',29:'10',30:'11',31:'12',33:'13',34:'14',35:'15'};
   meta={pkg:r.package,android:sdk[r.min]||'',perms:r.perms.map(x=>x.split('.').pop())};
   field('name').value=r.label;field('version').value=r.versionName.replace(/[^\w.-]/g,'-');
@@ -362,14 +363,14 @@ field('apk').onchange=async()=>{const file=field('apk').files[0];icon='';ic.valu
   say(icon?'':'ما قدرتش أطلع الأيقونة، اختارها بنفسك.')}catch(x){say('ما قدرتش أقرا الملف ('+why(x)+')، اكتب البيانات بنفسك.')}
  // لو التطبيق موجود قبل كده، ده تحديث
  const old=APPS.find(a=>(meta.pkg&&a.pkg===meta.pkg)||a.name===field('name').value);
- if(old){if(!meta.pkg)meta={pkg:old.pkg||'',android:old.android||'',perms:old.perms||[]};field('id').value=old.id;field('desc').value=old.desc;field('type').value=old.type;field('age').value=old.age||'';paint()}};
+ if(old){if(!meta.pkg)meta={pkg:old.pkg||'',android:old.android||'',perms:old.perms||[]};field('id').value=old.id;field('desc').value=old.desc;field('type').value=old.type;field('age').value=old.age||'';field('featured').checked=old.featured===true;paint()}};
 f.onsubmit=async e=>{e.preventDefault();const v=n=>field(n).value.trim(),file=field('apk').files[0],btn=f.querySelector('.pub');
 if(file.size>1900*1024*1024)return say('الملف أكبر من 1900 ميجا.');
 const SIZE=40*1024*1024,parts=Math.ceil(file.size/SIZE);
 const tint=icon?await new Promise(res=>{const m=new Image;m.onload=()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.drawImage(m,0,0,32,32);const d=x.getImageData(0,0,32,32).data;let R=0,G=0,B=0,W=0;
 for(let i=0;i<d.length;i+=4){const [r,g,b,al]=d.slice(i,i+4),w=al<128?0:(Math.max(r,g,b)-Math.min(r,g,b))**2+1;R+=r*w;G+=g*w;B+=b*w;W+=w}
 const hex=k=>'#'+[R,G,B].map(v=>Math.round(v/(W||1)*k).toString(16).padStart(2,'0')).join('');res({c1:hex(1),c2:hex(.6)})};m.onerror=()=>res({});m.src=icon}):{};
-const app={...tint,id:v('id'),name:v('name'),desc:v('desc'),type:v('type'),version:v('version'),changes:v('changes').split('\n').filter(Boolean),size:(file.size/1048576).toFixed(1)+'MB',age:v('age'),...meta};
+const app={...tint,id:v('id'),name:v('name'),desc:v('desc'),type:v('type'),version:v('version'),changes:v('changes').split('\n').filter(Boolean),size:(file.size/1048576).toFixed(1)+'MB',age:v('age'),...meta,featured:field('featured').checked};
 const auth=async()=>({apikey:CONFIG.key,Authorization:'Bearer '+await AUTH.token()});
 const pub=async(action,extra)=>AUTH.call('/functions/v1/publish',{headers:await auth(),body:JSON.stringify({action,parts,bytes:file.size,app,...extra})});
 const image=async(name,url)=>(await pub('image',{name,data:url.split(',')[1]})).path;
@@ -443,7 +444,7 @@ const side=document.createElement('div'),main=document.createElement('div');side
 const drops=f.querySelectorAll('.drop'),btn=f.querySelector('.pub');
 side.append(bigic,drops[0],drops[1],sv);
 for(const n of ['name','version','id'])main.append(field(n));
-main.append(f.querySelector('.types'),field('age'),document.getElementById('age'),field('desc'),field('changes'));
+main.append(f.querySelector('.types'),field('age'),document.getElementById('age'),field('featured').closest('label'),field('desc'),field('changes'));
 btn.before(side,main)})();
 </script>
 <style>

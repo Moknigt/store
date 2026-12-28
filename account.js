@@ -125,8 +125,14 @@
             const send = async (action, app) => AUTH.call('/functions/v1/publish', { headers: { apikey: CONFIG.key, Authorization: 'Bearer ' + await AUTH.token() }, body: JSON.stringify({ action, app }) });
             const done = msg => { box.close(); inner.querySelector('#back')?.click(); draw(); toast(msg); };
             const menu = a => {
-                show('<h2></h2><button id="ed">تعديل</button><button id="del">حذف</button>');
+                show('<h2></h2><label class="sr"><span>اعرضه في «مميز»</span><input type="checkbox" id="ft" role="switch"></label><button id="ed">تعديل</button><button id="del">حذف</button>');
                 box.querySelector('h2').textContent = a.name;
+                const ft = box.querySelector('#ft');
+                ft.checked = a.featured ?? (window.FEATURED || []).includes(a.id);
+                ft.onchange = async () => {
+                    try { await send('edit', { id: a.id, featured: ft.checked }); a.featured = ft.checked; toast('اتحفظ، هيظهر بعد ما الاستضافة تحدّث'); }
+                    catch (e) { ft.checked = !ft.checked; toast('حصل خطأ: ' + e); }
+                };
                 box.querySelector('#ed').onclick = async () => {
                     const n = { id: a.id };
                     for (const [k, t] of [['name', 'الاسم'], ['desc', 'الوصف'], ['age', 'العمر']]) {
